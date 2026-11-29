@@ -8,11 +8,13 @@ import org.hl7.fhir.r4.model.CodeableConcept;
 import org.hl7.fhir.r4.model.Coding;
 import org.hl7.fhir.r4.model.Condition;
 import org.hl7.fhir.r4.model.ResourceType;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.MockitoAnnotations;
 import org.openmrs.Concept;
 import org.openmrs.ConceptName;
 import org.openmrs.Encounter;
@@ -27,10 +29,6 @@ import org.openmrs.api.context.UserContext;
 import org.openmrs.module.fhir2.api.FhirConditionService;
 import org.openmrs.module.fhir2.api.translators.ConceptTranslator;
 import org.openmrs.util.LocaleUtility;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PowerMockIgnore;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.nio.charset.StandardCharsets;
@@ -48,11 +46,9 @@ import static org.bahmni.module.fhircdss.api.service.CdssOrderSelectService.CODI
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-@RunWith(PowerMockRunner.class)
-@PrepareForTest({Context.class, LocaleUtility.class})
-@PowerMockIgnore("javax.management.*")
 public class ConditionsRequestBuilderTest {
 
     @InjectMocks
@@ -86,13 +82,24 @@ public class ConditionsRequestBuilderTest {
 
     private static final String BAHMNI_DIAGNOSIS_STATUS = "Bahmni Diagnosis Status";
 
+    private MockedStatic<Context> contextMock;
+
+    private MockedStatic<LocaleUtility> localeUtilityMock;
+
     @Before
     public void setUp() {
-        PowerMockito.mockStatic(Context.class);
-        PowerMockito.mockStatic(LocaleUtility.class);
-        when(Context.getAdministrationService()).thenReturn(administrationService);
-        when(LocaleUtility.getLocalesInOrder()).thenReturn(Collections.singleton(Locale.getDefault()));
-        when(Context.getLocale()).thenReturn(Locale.getDefault());
+        MockitoAnnotations.openMocks(this);
+        contextMock = mockStatic(Context.class);
+        localeUtilityMock = mockStatic(LocaleUtility.class);
+        contextMock.when(Context::getAdministrationService).thenReturn(administrationService);
+        localeUtilityMock.when(LocaleUtility::getLocalesInOrder).thenReturn(Collections.singleton(Locale.getDefault()));
+        contextMock.when(Context::getLocale).thenReturn(Locale.getDefault());
+    }
+
+    @After
+    public void tearDown() {
+        contextMock.close();
+        localeUtilityMock.close();
     }
 
     @Test

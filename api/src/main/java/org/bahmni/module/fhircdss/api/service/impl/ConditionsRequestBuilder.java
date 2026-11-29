@@ -120,10 +120,10 @@ public class ConditionsRequestBuilder implements RequestBuilder<Bundle> {
         TokenAndListParam categoryParam = new TokenAndListParam();
         categoryParam.addValue(new TokenOrListParam().add(new TokenParam("problem-list-item")));
 
-        ConditionSearchParams conditionSearchParams = new ConditionSearchParams(
-                referenceAndListParam, categoryParam,
-                null, null, null, null,
-                null, null, null, null);
+        ConditionSearchParams conditionSearchParams = ConditionSearchParams.builder()
+                .patientParam(referenceAndListParam)
+                .category(categoryParam)
+                .build();
 
         IBundleProvider iBundleProvider = fhirConditionService.searchConditions(conditionSearchParams);
 

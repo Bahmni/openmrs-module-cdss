@@ -3,31 +3,27 @@ package org.bahmni.module.fhircdss.api.validator;
 import org.bahmni.module.fhircdss.api.exception.CdssException;
 import org.bahmni.module.fhircdss.api.model.cdsservice.CDSService;
 import org.bahmni.module.fhircdss.api.model.cdsservice.CDSServices;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
-import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.MockitoAnnotations;
 import org.openmrs.api.AdministrationService;
 import org.openmrs.api.context.Context;
 import org.openmrs.api.context.UserContext;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PowerMockIgnore;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
 
 import static org.bahmni.module.fhircdss.api.service.CdssOrderSelectService.CDSS_SERVER_BASE_URL_GLOBAL_PROP;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-@RunWith(PowerMockRunner.class)
-@PrepareForTest({Context.class})
-@PowerMockIgnore("javax.management.*")
 public class CdsServiceValidatorTest {
 
     @InjectMocks
@@ -46,10 +42,18 @@ public class CdsServiceValidatorTest {
     @Rule
     public ExpectedException thrown = ExpectedException.none();
 
+    private MockedStatic<Context> contextMock;
+
     @Before
     public void setUp() {
-        PowerMockito.mockStatic(Context.class);
-        when(Context.getAdministrationService()).thenReturn(administrationService);
+        MockitoAnnotations.openMocks(this);
+        contextMock = mockStatic(Context.class);
+        contextMock.when(Context::getAdministrationService).thenReturn(administrationService);
+    }
+
+    @After
+    public void tearDown() {
+        contextMock.close();
     }
 
     @Test

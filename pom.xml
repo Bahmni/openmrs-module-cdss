@@ -4,7 +4,7 @@
 
     <groupId>org.bahmni.module</groupId>
     <artifactId>fhir-cdss-int</artifactId>
-    <version>2.2.0-SNAPSHOT</version>
+    <version>3.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>FHIR CDSS integration Module</name>
     <description>OpenMRS Module to integrate Fhir CDSS with Bahmni</description>
@@ -30,6 +30,7 @@
         <openmrsFhir2Version>4.3.0</openmrsFhir2Version>
         <webServicesVersion>3.6.0</webServicesVersion>
         <mockitoVersion>5.12.0</mockitoVersion>
+        <hamcrestVersion>2.2</hamcrestVersion>
         <junitVersion>4.13.2</junitVersion>
         <jacocoVersion>0.8.12</jacocoVersion>
         <lombokVersion>1.18.30</lombokVersion>

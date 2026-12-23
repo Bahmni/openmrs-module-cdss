@@ -23,6 +23,7 @@ import org.openmrs.api.ConceptService;
 import org.openmrs.api.ObsService;
 import org.openmrs.api.PatientService;
 import org.openmrs.api.context.Context;
+import org.openmrs.module.fhir2.FhirConstants;
 import org.openmrs.module.fhir2.api.FhirConditionService;
 import org.openmrs.module.fhir2.api.search.param.ConditionSearchParams;
 import org.openmrs.module.fhir2.api.translators.ConceptTranslator;
@@ -118,12 +119,13 @@ public class ConditionsRequestBuilder implements RequestBuilder<Bundle> {
         referenceAndListParam.addValue(new ReferenceOrListParam().add(referenceParam));
 
         TokenAndListParam categoryParam = new TokenAndListParam();
-        categoryParam.addValue(new TokenOrListParam().add(new TokenParam("problem-list-item")));
+        categoryParam.addValue(new TokenOrListParam().add(new TokenParam(
+                FhirConstants.CONDITION_CATEGORY_SYSTEM_URI, FhirConstants.CONDITION_CATEGORY_CODE_CONDITION)));
 
-        ConditionSearchParams conditionSearchParams = new ConditionSearchParams(
-                referenceAndListParam, categoryParam,
-                null, null, null, null,
-                null, null, null, null);
+        ConditionSearchParams conditionSearchParams = ConditionSearchParams.builder()
+                .patientParam(referenceAndListParam)
+                .category(categoryParam)
+                .build();
 
         IBundleProvider iBundleProvider = fhirConditionService.searchConditions(conditionSearchParams);
 

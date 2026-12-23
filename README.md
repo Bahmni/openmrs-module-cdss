@@ -7,7 +7,7 @@ This module used to identify drug-diagnosis contradictions, drug-drug contraindi
 API Documentation [here](https://editor.swagger.io/?url=https://raw.githubusercontent.com/Bahmni/openmrs-module-cdss/main/omod/src/main/resources/openapi.yaml).
 
 ### Prerequisite
-1. JDK 1.8
+1. JDK 17
 2. FHIR compatible CDSS Server (Reference implementation found [here](https://github.com/Bahmni/snomed-fhir-cds-service))
 
 ## Packaging

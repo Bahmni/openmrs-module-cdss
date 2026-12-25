@@ -2,6 +2,7 @@ package org.bahmni.module.fhircdss.api.service.impl;
 
 import ca.uhn.fhir.context.FhirContext;
 import org.hl7.fhir.r4.model.Bundle;
+import org.hl7.fhir.r4.model.BooleanType;
 import org.hl7.fhir.r4.model.CodeableConcept;
 import org.hl7.fhir.r4.model.Coding;
 import org.hl7.fhir.r4.model.Dosage;
@@ -40,12 +41,17 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 @RunWith(MockitoJUnitRunner.class)
 public class MedicationRequestBuilderTest {
+
+    private static final String SKIP_DOSAGE_CHECK_EXTENSION_URL = "https://bahmni.org/fhir/StructureDefinition/skip-dosage-check";
 
     @InjectMocks
     private MedicationRequestBuilder medicationRequestBuilder;
@@ -85,6 +91,52 @@ public class MedicationRequestBuilderTest {
 
         assertEquals(1, inputMedicationEntries.size());
         assertEquals(2, resultMedicationEntries.size());
+    }
+
+    @Test
+    public void shouldMarkActiveVariableDoseProtocolMedicationToSkipDosageCheck() throws Exception {
+        Bundle mockRequestBundle = getMockRequestBundle("request_bundle.json");
+        MedicationRequest medicationRequest = new MedicationRequest();
+        addDummyDosageInstruction(medicationRequest, "ml", 2.0, "Unknown VDP frequency");
+        DrugOrder variableDoseOrder = spy(getDrugOrder("vdp-order-uuid"));
+        doReturn(FhirDosingInstructions.class).when(variableDoseOrder).getDosingType();
+
+        when(orderService.getActiveOrders(any(), any(), any(), any())).thenReturn(Collections.singletonList(variableDoseOrder));
+        when(fhirMedicationRequestService.get(anyString())).thenReturn(medicationRequest);
+
+        Bundle medicationBundle = medicationRequestBuilder.build(mockRequestBundle);
+
+        List<Bundle.BundleEntryComponent> resultMedicationEntries = medicationBundle.getEntry().stream().filter(entry -> ResourceType.MedicationRequest.equals(entry.getResource().getResourceType())).collect(Collectors.toList());
+        MedicationRequest activeVdpRequest = (MedicationRequest) resultMedicationEntries.get(0).getResource();
+        assertEquals(2, resultMedicationEntries.size());
+        assertTrue(activeVdpRequest.hasExtension(SKIP_DOSAGE_CHECK_EXTENSION_URL));
+        assertTrue(((BooleanType) activeVdpRequest.getExtensionByUrl(SKIP_DOSAGE_CHECK_EXTENSION_URL).getValue()).booleanValue());
+        assertEquals("Unknown VDP frequency", getFrequencyTextFromBundleEntry(resultMedicationEntries.get(0)));
+        assertEquals("ml", getDoseUnitFromBundleEntry(resultMedicationEntries.get(0)));
+    }
+
+    @Test
+    public void shouldNotResolveDosageForDraftRequestMarkedToSkipDosageCheck() throws Exception {
+        Bundle mockRequestBundle = getMockRequestBundle("request_bundle.json");
+        Bundle.BundleEntryComponent draftEntry = mockRequestBundle.getEntry().stream()
+                .filter(entry -> ResourceType.MedicationRequest.equals(entry.getResource().getResourceType()))
+                .findFirst()
+                .orElseThrow(IllegalStateException::new);
+        ((MedicationRequest) draftEntry.getResource()).addExtension(SKIP_DOSAGE_CHECK_EXTENSION_URL, new BooleanType(true));
+
+        when(orderService.getActiveOrders(any(), any(), any(), any())).thenReturn(Collections.emptyList());
+
+        Bundle medicationBundle = medicationRequestBuilder.build(mockRequestBundle);
+
+        List<Bundle.BundleEntryComponent> resultMedicationEntries = medicationBundle.getEntry().stream().filter(entry -> ResourceType.MedicationRequest.equals(entry.getResource().getResourceType())).collect(Collectors.toList());
+        assertEquals(1, resultMedicationEntries.size());
+        assertTrue(((MedicationRequest) resultMedicationEntries.get(0).getResource()).hasExtension(SKIP_DOSAGE_CHECK_EXTENSION_URL));
+        assertEquals("ml", getDoseUnitFromBundleEntry(resultMedicationEntries.get(0)));
+        assertEquals("Oral", getRouteOfAdministrationFromBundleEntry(resultMedicationEntries.get(0)));
+        assertEquals("Twice a day", getFrequencyTextFromBundleEntry(resultMedicationEntries.get(0)));
+    }
+
+    private static class FhirDosingInstructions {
     }
 
     @Test
@@ -309,8 +361,12 @@ public class MedicationRequestBuilderTest {
     }
 
     private List<Order> getDrugOrders() {
+        return Collections.singletonList(getDrugOrder("order-uuid"));
+    }
+
+    private DrugOrder getDrugOrder(String uuid) {
         DrugOrder drugOrder = new DrugOrder();
-        drugOrder.setUuid("order-uuid");
+        drugOrder.setUuid(uuid);
         Drug drug = new Drug();
         DrugReferenceMap referenceMap = new DrugReferenceMap();
         ConceptReferenceTerm conceptReferenceTerm = new ConceptReferenceTerm();
@@ -321,7 +377,7 @@ public class MedicationRequestBuilderTest {
         drugOrder.setDose(1.0);
         drugOrder.setDoseUnits(getMockConcept("ml", "ml", false));
         drugOrder.setRoute(getMockConcept("Oral", "PO", false));
-        return Collections.singletonList(drugOrder);
+        return drugOrder;
     }
 
     private Bundle getMockRequestBundle(String fileName) throws Exception {
